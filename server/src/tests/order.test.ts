@@ -7,7 +7,7 @@ import { Category } from '../models/Category';
 import { MenuItem } from '../models/MenuItem';
 import { Order } from '../models/Order';
 
-const TEST_MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/cafeflow_test';
+const TEST_MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://localhost:27017/cafeflow_test';
 
 beforeAll(async () => {
   if (mongoose.connection.readyState === 0) {
