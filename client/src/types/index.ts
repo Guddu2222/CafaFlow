@@ -32,3 +32,4 @@ export interface AuthState {
 export * from './category';
 export * from './menu';
 export * from './order';
+export * from './payment';

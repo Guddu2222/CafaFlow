@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ShoppingBag, Truck, Store, Coffee, ShieldCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { RootState } from '../store';
 import { useCreateOrder } from '../hooks/useOrders';
+import { useCreatePaymentOrder, useVerifyPayment } from '../hooks/usePayments';
 import { OrderType } from '../types';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -14,6 +15,8 @@ export const CheckoutPage: React.FC = () => {
   const { items } = useSelector((state: RootState) => state.cart);
 
   const createOrderMutation = useCreateOrder();
+  const createPaymentOrderMutation = useCreatePaymentOrder();
+  const verifyPaymentMutation = useVerifyPayment();
 
   const [orderType, setOrderType] = useState<OrderType>('TAKEAWAY');
   const [notes, setNotes] = useState('');
@@ -76,11 +79,30 @@ export const CheckoutPage: React.FC = () => {
 
       const result = await createOrderMutation.mutateAsync(orderPayload);
       if (result.data) {
-        navigate(`/customer/orders/${result.data._id}`);
+        const orderId = result.data._id;
+
+        // Step 2: Create Payment Order
+        const paymentOrderRes = await createPaymentOrderMutation.mutateAsync(orderId);
+        if (paymentOrderRes.data) {
+          const { providerOrderId, amount } = paymentOrderRes.data;
+
+          // Step 3: Verify Payment (Simulated / Sandbox signature verification)
+          const mockPaymentId = `pay_rzp_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+          const mockSignature = `valid_signature_${Date.now()}`;
+
+          await verifyPaymentMutation.mutateAsync({
+            orderId,
+            providerOrderId,
+            providerPaymentId: mockPaymentId,
+            signature: mockSignature,
+          });
+
+          navigate(`/payment/${orderId}/success`);
+        }
       }
     } catch (err: any) {
       setErrorMessage(
-        err.response?.data?.message || 'Failed to place order. Please review your cart items and try again.'
+        err.response?.data?.message || 'Failed to place order and process payment. Please review your details and try again.'
       );
     }
   };
@@ -312,17 +334,17 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Place Order CTA */}
+            {/* Place Order & Pay CTA */}
             <Button
               type="submit"
-              isLoading={createOrderMutation.isPending}
-              disabled={createOrderMutation.isPending}
+              isLoading={createOrderMutation.isPending || createPaymentOrderMutation.isPending || verifyPaymentMutation.isPending}
+              disabled={createOrderMutation.isPending || createPaymentOrderMutation.isPending || verifyPaymentMutation.isPending}
               variant="primary"
               size="lg"
               className="w-full py-3.5 text-base flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-5 h-5" />
-              <span>Place Order</span>
+              <span>Pay ₹{total}</span>
             </Button>
           </div>
         </div>

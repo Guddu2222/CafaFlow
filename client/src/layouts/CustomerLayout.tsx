@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Coffee, User as UserIcon, Settings, LogOut, Menu, X, LayoutDashboard, Clock, ShoppingBag } from 'lucide-react';
+import { Coffee, User as UserIcon, Settings, LogOut, Menu, X, LayoutDashboard, Clock, ShoppingBag, CreditCard } from 'lucide-react';
 import { RootState } from '../store';
 import { logout } from '../store/authSlice';
 import { Avatar } from '../components/ui/Avatar';
@@ -32,6 +32,7 @@ export const CustomerLayout: React.FC = () => {
     { label: 'Overview', path: '/customer', icon: LayoutDashboard },
     { label: 'Browse Menu', path: '/menu', icon: Coffee },
     { label: 'My Orders', path: '/customer/orders', icon: Clock },
+    { label: 'Payments', path: '/customer/payments', icon: CreditCard },
     { label: 'Profile', path: '/customer/profile', icon: UserIcon },
     { label: 'Settings', path: '/customer/settings', icon: Settings },
   ];

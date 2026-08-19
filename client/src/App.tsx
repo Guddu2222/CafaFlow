@@ -37,6 +37,13 @@ import { CustomerOrdersPage } from './pages/CustomerOrdersPage';
 import { OrderDetailPage } from './pages/OrderDetailPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 
+// Phase 4 Pages
+import { PaymentSuccessPage } from './pages/PaymentSuccessPage';
+import { PaymentFailedPage } from './pages/PaymentFailedPage';
+import { CustomerPaymentsPage } from './pages/CustomerPaymentsPage';
+import { InvoiceViewPage } from './pages/InvoiceViewPage';
+import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -98,6 +105,10 @@ export const App: React.FC = () => {
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/customer/orders" element={<CustomerOrdersPage />} />
               <Route path="/customer/orders/:id" element={<OrderDetailPage />} />
+              <Route path="/customer/orders/:id/invoice" element={<InvoiceViewPage />} />
+              <Route path="/customer/payments" element={<CustomerPaymentsPage />} />
+              <Route path="/payment/:orderId/success" element={<PaymentSuccessPage />} />
+              <Route path="/payment/:orderId/failed" element={<PaymentFailedPage />} />
               <Route path="/customer/profile" element={<ProfilePage />} />
               <Route path="/customer/settings" element={<ProfilePage />} />
             </Route>
@@ -116,6 +127,7 @@ export const App: React.FC = () => {
               <Route path="/admin/menu/new" element={<CreateMenuItemPage />} />
               <Route path="/admin/menu/:id/edit" element={<EditMenuItemPage />} />
               <Route path="/admin/orders" element={<AdminOrdersPage />} />
+              <Route path="/admin/payments" element={<AdminPaymentsPage />} />
               <Route path="/admin/profile" element={<ProfilePage />} />
               <Route path="/admin/settings" element={<AdminSettings />} />
             </Route>

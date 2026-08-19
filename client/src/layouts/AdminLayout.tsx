@@ -18,6 +18,7 @@ import {
   Search,
   Menu,
   X,
+  CreditCard,
 } from 'lucide-react';
 import { RootState } from '../store';
 import { logout } from '../store/authSlice';
@@ -52,6 +53,7 @@ export const AdminLayout: React.FC = () => {
         { label: 'Categories', path: '/admin/categories', icon: Coffee, status: 'active' },
         { label: 'Menu Catalog', path: '/admin/menu', icon: UtensilsCrossed, status: 'active' },
         { label: 'Orders', path: '/admin/orders', icon: ShoppingBag, status: 'active' },
+        { label: 'Payments', path: '/admin/payments', icon: CreditCard, status: 'active' },
         { label: 'Reservations', path: '/admin/reservations', icon: CalendarDays, status: 'coming-soon' },
         { label: 'Inventory', path: '/admin/inventory', icon: Package, status: 'coming-soon' },
       ],
