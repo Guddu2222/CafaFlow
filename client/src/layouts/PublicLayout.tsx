@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Coffee, Menu as MenuIcon, X, User as UserIcon, LogOut } from 'lucide-react';
+import { Coffee, Menu as MenuIcon, X, User as UserIcon, LogOut, ShoppingBag } from 'lucide-react';
 import { RootState } from '../store';
 import { logout } from '../store/authSlice';
 import { Button } from '../components/ui/Button';
@@ -10,6 +10,7 @@ import { authApi } from '../services/authApi';
 
 export const PublicLayout: React.FC = () => {
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const { totalItemCount } = useSelector((state: RootState) => state.cart);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -65,6 +66,14 @@ export const PublicLayout: React.FC = () => {
 
           {/* Actions */}
           <div className="hidden md:flex items-center gap-3">
+            <Link to="/cart" className="relative p-2 text-espresso-700 hover:text-espresso-900 transition-colors">
+              <ShoppingBag className="w-5 h-5" />
+              {totalItemCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-espresso-900 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  {totalItemCount}
+                </span>
+              )}
+            </Link>
             {isAuthenticated && user ? (
               <div className="flex items-center gap-3">
                 <Link to={dashboardPath}>

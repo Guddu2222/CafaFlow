@@ -51,7 +51,7 @@ export const AdminLayout: React.FC = () => {
         { label: 'Overview', path: '/admin', icon: LayoutDashboard, status: 'active' },
         { label: 'Categories', path: '/admin/categories', icon: Coffee, status: 'active' },
         { label: 'Menu Catalog', path: '/admin/menu', icon: UtensilsCrossed, status: 'active' },
-        { label: 'Orders', path: '/admin/orders', icon: ShoppingBag, status: 'coming-soon' },
+        { label: 'Orders', path: '/admin/orders', icon: ShoppingBag, status: 'active' },
         { label: 'Reservations', path: '/admin/reservations', icon: CalendarDays, status: 'coming-soon' },
         { label: 'Inventory', path: '/admin/inventory', icon: Package, status: 'coming-soon' },
       ],

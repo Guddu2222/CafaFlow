@@ -30,6 +30,13 @@ import { AdminMenuPage } from './pages/admin/AdminMenuPage';
 import { CreateMenuItemPage } from './pages/admin/CreateMenuItemPage';
 import { EditMenuItemPage } from './pages/admin/EditMenuItemPage';
 
+// Phase 3 Pages
+import { CartPage } from './pages/CartPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { CustomerOrdersPage } from './pages/CustomerOrdersPage';
+import { OrderDetailPage } from './pages/OrderDetailPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -72,6 +79,7 @@ export const App: React.FC = () => {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/menu" element={<CustomerMenuPage />} />
               <Route path="/menu/:slug" element={<MenuItemDetailPage />} />
+              <Route path="/cart" element={<CartPage />} />
             </Route>
 
             {/* Auth Routes */}
@@ -87,6 +95,9 @@ export const App: React.FC = () => {
               }
             >
               <Route path="/customer" element={<CustomerDashboard />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/customer/orders" element={<CustomerOrdersPage />} />
+              <Route path="/customer/orders/:id" element={<OrderDetailPage />} />
               <Route path="/customer/profile" element={<ProfilePage />} />
               <Route path="/customer/settings" element={<ProfilePage />} />
             </Route>
@@ -104,6 +115,7 @@ export const App: React.FC = () => {
               <Route path="/admin/menu" element={<AdminMenuPage />} />
               <Route path="/admin/menu/new" element={<CreateMenuItemPage />} />
               <Route path="/admin/menu/:id/edit" element={<EditMenuItemPage />} />
+              <Route path="/admin/orders" element={<AdminOrdersPage />} />
               <Route path="/admin/profile" element={<ProfilePage />} />
               <Route path="/admin/settings" element={<AdminSettings />} />
             </Route>

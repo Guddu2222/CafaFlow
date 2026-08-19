@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import { Clock, ArrowLeft, ShieldAlert, CheckCircle2, Flame, AlertCircle, ShoppingBag } from 'lucide-react';
 import { useMenuItem } from '../hooks/useMenuItems';
+import { addToCart } from '../store/cartSlice';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 
 export const MenuItemDetailPage: React.FC = () => {
+  const dispatch = useDispatch();
   const { slug } = useParams<{ slug: string }>();
   const { data: item, isLoading, isError } = useMenuItem(slug || '');
 
@@ -272,18 +275,42 @@ export const MenuItemDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Ordering CTA Stub */}
-            <div className="pt-6 border-t border-espresso-200/80 space-y-2">
-              <Button
-                variant="primary"
-                className="w-full py-3 text-sm font-semibold opacity-90 cursor-not-allowed"
-                disabled
-                leftIcon={<ShoppingBag className="w-4 h-4" />}
-              >
-                Coming Soon — Ordering (Phase 3)
-              </Button>
+            {/* Add to Cart CTA */}
+            <div className="pt-6 border-t border-espresso-200/80 space-y-3">
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="primary"
+                  className="flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2"
+                  disabled={!item.isAvailable}
+                  onClick={() => {
+                    const selectedList = Object.entries(selectedOptions).map(([groupName, optionName]) => {
+                      const group = item.customizationGroups?.find((g) => g.name === groupName);
+                      const opt = group?.options.find((o) => o.name === optionName);
+                      return {
+                        groupName,
+                        optionName,
+                        priceModifier: opt?.priceModifier || 0,
+                      };
+                    });
+
+                    dispatch(
+                      addToCart({
+                        menuItemId: item._id,
+                        name: item.name,
+                        image: selectedImage || item.image || '',
+                        basePrice: item.price,
+                        quantity: 1,
+                        selectedCustomizations: selectedList,
+                      })
+                    );
+                  }}
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>{item.isAvailable ? 'Add to Cart' : 'Currently Unavailable'}</span>
+                </Button>
+              </div>
               <p className="text-[11px] text-center text-espresso-500">
-                Menu browsing and customization preview enabled. Online cart & checkout will be available in Phase 3.
+                Customizations are saved and server-validated at checkout.
               </p>
             </div>
           </div>

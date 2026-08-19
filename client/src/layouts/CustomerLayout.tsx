@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Coffee, User as UserIcon, Settings, LogOut, Menu, X, LayoutDashboard } from 'lucide-react';
+import { Coffee, User as UserIcon, Settings, LogOut, Menu, X, LayoutDashboard, Clock, ShoppingBag } from 'lucide-react';
 import { RootState } from '../store';
 import { logout } from '../store/authSlice';
 import { Avatar } from '../components/ui/Avatar';
@@ -10,6 +10,7 @@ import { authApi } from '../services/authApi';
 
 export const CustomerLayout: React.FC = () => {
   const { user } = useSelector((state: RootState) => state.auth);
+  const { totalItemCount } = useSelector((state: RootState) => state.cart);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,6 +31,7 @@ export const CustomerLayout: React.FC = () => {
   const navItems = [
     { label: 'Overview', path: '/customer', icon: LayoutDashboard },
     { label: 'Browse Menu', path: '/menu', icon: Coffee },
+    { label: 'My Orders', path: '/customer/orders', icon: Clock },
     { label: 'Profile', path: '/customer/profile', icon: UserIcon },
     { label: 'Settings', path: '/customer/settings', icon: Settings },
   ];
@@ -72,6 +74,14 @@ export const CustomerLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <Link to="/cart" className="relative p-2 text-espresso-700 hover:text-espresso-900 transition-colors">
+              <ShoppingBag className="w-5 h-5" />
+              {totalItemCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-espresso-900 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  {totalItemCount}
+                </span>
+              )}
+            </Link>
             <Badge variant="primary">{user?.role || 'CUSTOMER'}</Badge>
 
             {/* Profile Dropdown */}
