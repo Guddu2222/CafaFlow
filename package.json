@@ -1,0 +1,32 @@
+{
+  "name": "cafeflow-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CaféFlow - A modern operating system for cafés",
+  "scripts": {
+    "dev": "concurrently -k -n \"server,client\" -c \"cyan.bold,magenta.bold\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm run build:server && npm run build:client",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "test:server": "npm --prefix server run test",
+    "test:client": "npm --prefix client run test",
+    "test": "npm run test:server && npm run test:client"
+  },
+  "keywords": [
+    "cafe",
+    "management",
+    "mern",
+    "typescript",
+    "express",
+    "react",
+    "tailwind"
+  ],
+  "author": "CaféFlow Team",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  }
+}
