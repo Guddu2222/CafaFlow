@@ -6,6 +6,12 @@ import { orderStatusService } from './orderStatus.service.js';
 import { NotFoundError, BadRequestError, ForbiddenError, ConflictError } from '../utils/errors.js';
 import { Types } from 'mongoose';
 
+import { Table } from '../models/Table.js';
+import { TableSessionService } from './tableSession.service.js';
+import { TableStatusService } from './tableStatus.service.js';
+import { orderEventsService } from './orderEvents.service.js';
+import { NotificationService } from './notification.service.js';
+
 export interface ICartItemInput {
   menuItemId: string;
   quantity: number;
@@ -15,6 +21,8 @@ export interface ICartItemInput {
 export interface ICreateOrderInput {
   items: ICartItemInput[];
   orderType: OrderType;
+  publicTableToken?: string;
+  tableId?: string;
   deliveryAddress?: {
     fullName?: string;
     phone?: string;
@@ -118,7 +126,7 @@ export class OrderService {
   }
 
   /**
-   * Authoritative order creation with idempotency check
+   * Authoritative order creation with idempotency check and Dine-In table session linking
    */
   async createOrder(customerId: string, input: ICreateOrderInput) {
     if (input.idempotencyKey) {
@@ -131,6 +139,35 @@ export class OrderService {
     const user = await User.findById(customerId);
     if (!user) {
       throw new NotFoundError('Customer user account not found.');
+    }
+
+    let resolvedTable;
+    let tableSession;
+
+    if (input.orderType === 'DINE_IN') {
+      if (input.publicTableToken) {
+        resolvedTable = await Table.findOne({ publicToken: input.publicTableToken });
+      } else if (input.tableId) {
+        resolvedTable = await Table.findById(input.tableId);
+      }
+
+      if (!resolvedTable) {
+        throw new BadRequestError('A valid active table must be associated with Dine-In orders.');
+      }
+
+      if (!resolvedTable.active || resolvedTable.status === 'INACTIVE') {
+        throw new BadRequestError(`Table ${resolvedTable.tableNumber} is currently inactive and cannot accept orders.`);
+      }
+
+      tableSession = await TableSessionService.getOrCreateActiveSession(resolvedTable._id);
+
+      // Update table status to OCCUPIED if it was AVAILABLE
+      if (resolvedTable.status === 'AVAILABLE') {
+        await TableStatusService.updateStatus(resolvedTable._id.toString(), 'OCCUPIED', {
+          id: user._id.toString(),
+          role: user.role,
+        });
+      }
     }
 
     const { items: snapshotItems, pricing } = await this.validateAndPriceCart(input.items, input.orderType);
@@ -147,12 +184,35 @@ export class OrderService {
       },
       items: snapshotItems,
       orderType: input.orderType,
+      tableId: resolvedTable ? resolvedTable._id : undefined,
+      tableSessionId: tableSession ? tableSession._id : undefined,
       deliveryAddress: input.orderType === 'DELIVERY' ? input.deliveryAddress : undefined,
       notes: input.notes || '',
       pricing,
       status: 'PENDING',
       paymentStatus: 'PENDING',
       idempotencyKey: input.idempotencyKey,
+    });
+
+    // Real-time Event Broadcast to Kitchen & Admin
+    orderEventsService.emitOrderCreated({
+      orderId: order._id.toString(),
+      orderNumber: order.orderNumber,
+      orderType: order.orderType,
+      tableNumber: resolvedTable?.tableNumber,
+      status: order.status,
+      itemsCount: order.items.length,
+      totalAmount: order.pricing.total,
+      createdAt: order.createdAt.toISOString(),
+    });
+
+    // Notification to Customer
+    await NotificationService.createNotification({
+      userId: user._id.toString(),
+      type: 'ORDER_CONFIRMED',
+      title: 'Order Placed Successfully',
+      message: `Your order #${order.orderNumber} has been received!`,
+      metadata: { orderId: order._id.toString() },
     });
 
     return order;

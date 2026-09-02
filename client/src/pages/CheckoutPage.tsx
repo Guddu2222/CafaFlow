@@ -1,26 +1,37 @@
-import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShoppingBag, Truck, Store, Coffee, ShieldCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ShoppingBag, Truck, Store, Coffee, ShieldCheck, AlertCircle, CheckCircle2, MapPin, Loader2 } from 'lucide-react';
 import { RootState } from '../store';
+import { clearCart } from '../store/cartSlice';
 import { useCreateOrder } from '../hooks/useOrders';
 import { useCreatePaymentOrder, useVerifyPayment } from '../hooks/usePayments';
 import { OrderType } from '../types';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { useTableContext } from '../context/TableContext';
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { user } = useSelector((state: RootState) => state.auth);
   const { items } = useSelector((state: RootState) => state.cart);
+  const { activeTable, clearTableContext } = useTableContext();
 
   const createOrderMutation = useCreateOrder();
   const createPaymentOrderMutation = useCreatePaymentOrder();
   const verifyPaymentMutation = useVerifyPayment();
 
-  const [orderType, setOrderType] = useState<OrderType>('TAKEAWAY');
+  const [orderType, setOrderType] = useState<OrderType>(activeTable ? 'DINE_IN' : 'TAKEAWAY');
   const [notes, setNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (activeTable) {
+      setOrderType('DINE_IN');
+    }
+  }, [activeTable]);
 
   // Delivery Form State
   const [deliveryAddress, setDeliveryAddress] = useState({
@@ -38,7 +49,9 @@ export const CheckoutPage: React.FC = () => {
   const deliveryFee = orderType === 'DELIVERY' ? 40 : 0;
   const total = subtotal + tax + deliveryFee;
 
-  if (items.length === 0) {
+  const isCheckoutBusy = isProcessing || createOrderMutation.isPending || createPaymentOrderMutation.isPending || verifyPaymentMutation.isPending;
+
+  if (items.length === 0 && !isCheckoutBusy) {
     return (
       <div className="max-w-lg mx-auto py-16 px-4 text-center space-y-6">
         <ShoppingBag className="w-12 h-12 text-espresso-400 mx-auto" />
@@ -62,10 +75,14 @@ export const CheckoutPage: React.FC = () => {
       }
     }
 
+    setIsProcessing(true);
+
     try {
-      const orderPayload = {
+      const orderPayload: any = {
         orderType,
         notes,
+        publicTableToken: activeTable ? activeTable.publicToken : undefined,
+        tableId: activeTable ? activeTable.id : undefined,
         items: items.map((item) => ({
           menuItemId: item.menuItemId,
           quantity: item.quantity,
@@ -84,7 +101,7 @@ export const CheckoutPage: React.FC = () => {
         // Step 2: Create Payment Order
         const paymentOrderRes = await createPaymentOrderMutation.mutateAsync(orderId);
         if (paymentOrderRes.data) {
-          const { providerOrderId, amount } = paymentOrderRes.data;
+          const { providerOrderId } = paymentOrderRes.data;
 
           // Step 3: Verify Payment (Simulated / Sandbox signature verification)
           const mockPaymentId = `pay_rzp_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
@@ -97,12 +114,16 @@ export const CheckoutPage: React.FC = () => {
             signature: mockSignature,
           });
 
+          // Step 4: Clear cart & table context ONLY after successful payment verification
+          dispatch(clearCart());
+          clearTableContext();
           navigate(`/payment/${orderId}/success`);
         }
       }
     } catch (err: any) {
+      setIsProcessing(false);
       setErrorMessage(
-        err.response?.data?.message || 'Failed to place order and process payment. Please review your details and try again.'
+        err.message || 'Failed to place order and process payment. Please review your details and try again.'
       );
     }
   };
@@ -116,6 +137,25 @@ export const CheckoutPage: React.FC = () => {
           Complete your contact details and order preferences.
         </p>
       </div>
+
+      {activeTable && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <MapPin className="w-5 h-5 text-amber-500 flex-shrink-0" />
+            <div>
+              <div className="font-bold text-sm text-espresso-900">
+                Dine-In QR Order — Table {activeTable.tableNumber}
+              </div>
+              <div className="text-xs text-espresso-600">
+                Your order is bound to Table {activeTable.tableNumber} ({activeTable.location.toLowerCase()})
+              </div>
+            </div>
+          </div>
+          <span className="text-xs font-bold px-3 py-1 bg-amber-500 text-slate-950 rounded-full">
+            Dine In
+          </span>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
@@ -158,12 +198,13 @@ export const CheckoutPage: React.FC = () => {
               {/* Takeaway */}
               <button
                 type="button"
-                onClick={() => setOrderType('TAKEAWAY')}
+                onClick={() => !activeTable && setOrderType('TAKEAWAY')}
+                disabled={!!activeTable}
                 className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all ${
                   orderType === 'TAKEAWAY'
                     ? 'border-espresso-900 bg-espresso-900 text-white shadow-md'
                     : 'border-espresso-200 bg-white text-espresso-900 hover:border-espresso-400'
-                }`}
+                } ${activeTable ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <Store className="w-6 h-6 mb-2" />
                 <div>
@@ -175,12 +216,13 @@ export const CheckoutPage: React.FC = () => {
               {/* Delivery */}
               <button
                 type="button"
-                onClick={() => setOrderType('DELIVERY')}
+                onClick={() => !activeTable && setOrderType('DELIVERY')}
+                disabled={!!activeTable}
                 className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all ${
                   orderType === 'DELIVERY'
                     ? 'border-espresso-900 bg-espresso-900 text-white shadow-md'
                     : 'border-espresso-200 bg-white text-espresso-900 hover:border-espresso-400'
-                }`}
+                } ${activeTable ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <Truck className="w-6 h-6 mb-2" />
                 <div>
@@ -202,15 +244,17 @@ export const CheckoutPage: React.FC = () => {
                 <Coffee className="w-6 h-6 mb-2" />
                 <div>
                   <div className="font-bold text-sm">Dine In</div>
-                  <div className="text-[10px] opacity-80 mt-0.5">Table selection coming soon</div>
+                  <div className="text-[10px] opacity-80 mt-0.5">
+                    {activeTable ? `Bound to Table ${activeTable.tableNumber}` : 'Dine in at table'}
+                  </div>
                 </div>
               </button>
             </div>
 
-            {orderType === 'DINE_IN' && (
+            {orderType === 'DINE_IN' && !activeTable && (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                <span>Table QR selection will be available in a future phase. Your order will be prepared at counter.</span>
+                <span>Scan a table QR code or present your order number at counter for dine in.</span>
               </div>
             )}
           </div>
@@ -337,14 +381,14 @@ export const CheckoutPage: React.FC = () => {
             {/* Place Order & Pay CTA */}
             <Button
               type="submit"
-              isLoading={createOrderMutation.isPending || createPaymentOrderMutation.isPending || verifyPaymentMutation.isPending}
-              disabled={createOrderMutation.isPending || createPaymentOrderMutation.isPending || verifyPaymentMutation.isPending}
+              isLoading={isCheckoutBusy}
+              disabled={isCheckoutBusy}
               variant="primary"
               size="lg"
               className="w-full py-3.5 text-base flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-5 h-5" />
-              <span>Pay ₹{total}</span>
+              <span>{isCheckoutBusy ? 'Processing Payment...' : `Pay ₹${total}`}</span>
             </Button>
           </div>
         </div>

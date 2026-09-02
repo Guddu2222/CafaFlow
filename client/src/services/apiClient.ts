@@ -30,7 +30,16 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
-      const data: ApiResponse<T> = await response.json();
+      const rawText = await response.text();
+      
+      let data: any = {};
+      if (rawText && rawText.trim().length > 0) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (_jsonErr) {
+          data = { message: rawText };
+        }
+      }
 
       if (!response.ok) {
         throw new Error(data.message || `HTTP Error ${response.status}`);

@@ -11,6 +11,12 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import menuRoutes from './routes/menuRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
+import tableRoutes from './routes/tableRoutes.js';
+import qrRoutes from './routes/qrRoutes.js';
+import reservationRoutes from './routes/reservationRoutes.js';
+import kitchenRoutes from './routes/kitchenRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import operationsRoutes from './routes/operationsRoutes.js';
 
 const app = express();
 
@@ -53,6 +59,12 @@ app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/menu', menuRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/payments', paymentRoutes);
+app.use('/api/v1/tables', tableRoutes);
+app.use('/api/v1/qr', qrRoutes);
+app.use('/api/v1/reservations', reservationRoutes);
+app.use('/api/v1/kitchen', kitchenRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/admin/operations', operationsRoutes);
 
 // 404 Route Handler
 app.use((_req, _res, next) => {

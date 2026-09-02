@@ -51,6 +51,8 @@ export interface IOrder extends Document {
   customerSnapshot: ICustomerSnapshot;
   items: IOrderItemSnapshot[];
   orderType: OrderType;
+  tableId?: Types.ObjectId;
+  tableSessionId?: Types.ObjectId;
   deliveryAddress?: IDeliveryAddress;
   notes?: string;
   pricing: IOrderPricing;
@@ -148,6 +150,16 @@ const orderSchema = new Schema<IOrder>(
       required: true,
       default: 'TAKEAWAY',
     },
+    tableId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Table',
+      index: true,
+    },
+    tableSessionId: {
+      type: Schema.Types.ObjectId,
+      ref: 'TableSession',
+      index: true,
+    },
     deliveryAddress: {
       type: deliveryAddressSchema,
     },
@@ -187,5 +199,6 @@ const orderSchema = new Schema<IOrder>(
 );
 
 orderSchema.index({ customerId: 1, createdAt: -1 });
+orderSchema.index({ status: 1, tableId: 1, tableSessionId: 1, createdAt: -1 });
 
 export const Order = mongoose.model<IOrder>('Order', orderSchema);

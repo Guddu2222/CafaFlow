@@ -47,14 +47,22 @@ export const AdminLayout: React.FC = () => {
 
   const navGroups = [
     {
-      title: 'Catalog & Menu',
+      title: 'Operations & Real-Time',
       items: [
         { label: 'Overview', path: '/admin', icon: LayoutDashboard, status: 'active' },
+        { label: 'Live Operations', path: '/admin/operations', icon: BarChart3, status: 'active' },
+        { label: 'Kitchen KDS', path: '/kitchen', icon: UtensilsCrossed, status: 'active' },
+        { label: 'Table Floor View', path: '/admin/tables', icon: Coffee, status: 'active' },
+        { label: 'Reservations', path: '/admin/reservations', icon: CalendarDays, status: 'active' },
+      ],
+    },
+    {
+      title: 'Catalog & Business',
+      items: [
         { label: 'Categories', path: '/admin/categories', icon: Coffee, status: 'active' },
         { label: 'Menu Catalog', path: '/admin/menu', icon: UtensilsCrossed, status: 'active' },
         { label: 'Orders', path: '/admin/orders', icon: ShoppingBag, status: 'active' },
         { label: 'Payments', path: '/admin/payments', icon: CreditCard, status: 'active' },
-        { label: 'Reservations', path: '/admin/reservations', icon: CalendarDays, status: 'coming-soon' },
         { label: 'Inventory', path: '/admin/inventory', icon: Package, status: 'coming-soon' },
       ],
     },
@@ -63,7 +71,6 @@ export const AdminLayout: React.FC = () => {
       items: [
         { label: 'Customers', path: '/admin/customers', icon: Users, status: 'coming-soon' },
         { label: 'Employees', path: '/admin/employees', icon: UserCheck, status: 'coming-soon' },
-        { label: 'Analytics', path: '/admin/analytics', icon: BarChart3, status: 'coming-soon' },
       ],
     },
     {
@@ -203,14 +210,15 @@ export const AdminLayout: React.FC = () => {
           <div className="flex items-center gap-4">
             <Badge variant="primary">{user?.role || 'ADMIN'}</Badge>
 
-            {/* Notification Bell Preview */}
-            <button
+            {/* Notification Bell Link */}
+            <Link
+              to="/notifications"
               className="p-2 rounded-lg text-espresso-600 hover:bg-espresso-100 relative"
               title="Notifications"
             >
               <Bell className="w-5 h-5" />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-brand-600 rounded-full" />
-            </button>
+            </Link>
 
             {/* Topbar User Profile Menu */}
             <div className="relative">

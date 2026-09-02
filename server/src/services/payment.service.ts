@@ -7,7 +7,7 @@ import { razorpayProvider } from './razorpay.provider.js';
 import { mockPaymentProvider } from './mockPayment.provider.js';
 import { paymentStatusService } from './paymentStatus.service.js';
 import { invoiceService } from './invoice.service.js';
-import { notificationService } from './notification.service.js';
+import { NotificationService } from './notification.service.js';
 import { NotFoundError, BadRequestError, ForbiddenError, ConflictError } from '../utils/errors.js';
 import { Types } from 'mongoose';
 import crypto from 'crypto';
@@ -41,7 +41,7 @@ export class PaymentService {
    * Helper to resolve active payment provider (Razorpay vs Mock)
    */
   private getProvider(): IPaymentProvider {
-    if (process.env.NODE_ENV === 'test' || process.env.PAYMENT_MODE === 'mock') {
+    if (process.env.NODE_ENV === 'test' || process.env.PAYMENT_MODE === 'mock' || !process.env.RAZORPAY_KEY_SECRET) {
       return mockPaymentProvider;
     }
     return razorpayProvider;
@@ -175,11 +175,13 @@ export class PaymentService {
     await order.save();
 
     await invoiceService.generateInvoice(order._id);
-    await notificationService.sendPaymentSuccessNotification(
-      order.customerSnapshot.email,
-      order.orderNumber,
-      order.pricing.total
-    );
+    await NotificationService.createNotification({
+      userId: order.customerId.toString(),
+      type: 'PAYMENT_SUCCESS',
+      title: 'Payment Successful',
+      message: `Payment of ₹${order.pricing.total} received for Order #${order.orderNumber}.`,
+      metadata: { orderId: order._id.toString() },
+    });
 
     return payment;
   }

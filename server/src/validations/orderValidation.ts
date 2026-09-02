@@ -28,6 +28,8 @@ export const deliveryAddressSchema = z.object({
 export const createOrderSchema = z.object({
   items: z.array(cartItemInputSchema).min(1, 'Order must contain at least one item'),
   orderType: z.enum(['DINE_IN', 'TAKEAWAY', 'DELIVERY']),
+  publicTableToken: z.string().optional(),
+  tableId: z.string().optional(),
   deliveryAddress: deliveryAddressSchema.optional(),
   notes: z.string().max(500, 'Order notes cannot exceed 500 characters').optional().default(''),
   idempotencyKey: z.string().optional(),

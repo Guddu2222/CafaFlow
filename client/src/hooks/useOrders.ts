@@ -72,12 +72,10 @@ export const useAdminOrders = (filters: OrderQueryFilters = {}) => {
 
 export const useCreateOrder = () => {
   const queryClient = useQueryClient();
-  const dispatch = useDispatch();
 
   return useMutation({
     mutationFn: (data: CreateOrderDTO) => orderApi.createOrder(data),
     onSuccess: () => {
-      dispatch(clearCart());
       queryClient.invalidateQueries({ queryKey: CUSTOMER_ORDERS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_QUERY_KEY });
     },

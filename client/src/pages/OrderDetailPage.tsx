@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Skeleton } from '../components/ui/Skeleton';
+import { socketService } from '../services/socket';
 
 const ORDER_STEPS = [
   { status: 'PENDING', label: 'Order Received' },
@@ -40,6 +41,38 @@ export const OrderDetailPage: React.FC = () => {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [isLiveConnected, setIsLiveConnected] = useState(true);
+
+  // Real-time socket subscription
+  React.useEffect(() => {
+    if (!order) return;
+    const socket = socketService.connect();
+    socketService.joinRoom(`order:${order._id}`);
+
+    setIsLiveConnected(socket.connected);
+
+    const handleConnect = () => setIsLiveConnected(true);
+    const handleDisconnect = () => setIsLiveConnected(false);
+
+    const handleStatusUpdate = () => {
+      refetch();
+    };
+
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+
+    socketService.on('order.created', handleStatusUpdate);
+    socketService.on('order.preparing', handleStatusUpdate);
+    socketService.on('order.ready', handleStatusUpdate);
+    socketService.on('order.completed', handleStatusUpdate);
+    socketService.on('order.cancelled', handleStatusUpdate);
+
+    return () => {
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      socketService.leaveRoom(`order:${order._id}`);
+    };
+  }, [order, refetch]);
 
   if (isLoading) {
     return (
@@ -82,10 +115,23 @@ export const OrderDetailPage: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Nav & Order Header */}
       <div>
-        <Link to="/customer/orders" className="inline-flex items-center text-xs font-semibold text-espresso-600 hover:text-espresso-900 mb-4 transition-colors">
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Order History
-        </Link>
+        <div className="flex justify-between items-center mb-4">
+          <Link to="/customer/orders" className="inline-flex items-center text-xs font-semibold text-espresso-600 hover:text-espresso-900 transition-colors">
+            <ArrowLeft className="w-4 h-4 mr-1" />
+            Back to Order History
+          </Link>
+
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+              isLiveConnected
+                ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
+                : 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${isLiveConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
+            {isLiveConnected ? 'Live updates active' : 'Reconnecting...'}
+          </span>
+        </div>
 
         <div className="bg-white rounded-3xl border border-espresso-100 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

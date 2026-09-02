@@ -32,6 +32,8 @@ export const CustomerLayout: React.FC = () => {
     { label: 'Overview', path: '/customer', icon: LayoutDashboard },
     { label: 'Browse Menu', path: '/menu', icon: Coffee },
     { label: 'My Orders', path: '/customer/orders', icon: Clock },
+    { label: 'Reservations', path: '/customer/reservations', icon: Clock },
+    { label: 'Notifications', path: '/notifications', icon: Clock },
     { label: 'Payments', path: '/customer/payments', icon: CreditCard },
     { label: 'Profile', path: '/customer/profile', icon: UserIcon },
     { label: 'Settings', path: '/customer/settings', icon: Settings },

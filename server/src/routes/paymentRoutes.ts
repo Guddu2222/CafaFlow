@@ -19,6 +19,7 @@ router.post('/webhook', handleWebhook);
 
 // Customer endpoints
 router.post('/create', authenticate, createPaymentOrder);
+router.post('/create-order', authenticate, createPaymentOrder);
 router.post('/verify', authenticate, verifyPayment);
 router.post('/retry', authenticate, retryPayment);
 router.get('/', authenticate, getCustomerPayments);

@@ -1,47 +1,72 @@
-import { logger } from '../utils/logger.js';
+import { Notification, NotificationType } from '../models/Notification.js';
+import { getIO } from '../socket/socket.server.js';
+import { Types } from 'mongoose';
 
-export interface EmailNotificationPayload {
-  to: string;
-  subject: string;
-  body: string;
-  html?: string;
+export interface ICreateNotificationInput {
+  userId: string | Types.ObjectId;
+  type: NotificationType;
+  title: string;
+  message: string;
+  metadata?: Record<string, any>;
 }
 
 export class NotificationService {
-  async sendEmail(payload: EmailNotificationPayload): Promise<boolean> {
-    const emailProvider = process.env.EMAIL_PROVIDER;
+  public static async createNotification(input: ICreateNotificationInput) {
+    const notification = await Notification.create({
+      userId: new Types.ObjectId(input.userId),
+      type: input.type,
+      title: input.title,
+      message: input.message,
+      metadata: input.metadata || {},
+    });
 
-    if (!emailProvider) {
-      logger.info(
-        `[NotificationService] Email provider not configured. Simulated email to ${payload.to}: "${payload.subject}"`
-      );
-      return true;
+    const io = getIO();
+    if (io) {
+      io.to(`user:${input.userId.toString()}`).emit('notification.new', {
+        id: notification._id.toString(),
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        createdAt: notification.createdAt.toISOString(),
+      });
     }
 
-    try {
-      logger.info(`[NotificationService] Email dispatched via ${emailProvider} to ${payload.to}`);
-      return true;
-    } catch (err: any) {
-      logger.error(`[NotificationService] Failed to dispatch email to ${payload.to}: ${err.message}`);
-      return false;
-    }
+    return notification;
   }
 
-  async sendPaymentSuccessNotification(customerEmail: string, orderNumber: string, amount: number) {
-    return this.sendEmail({
-      to: customerEmail,
-      subject: `Payment Confirmed — CaféFlow Order #${orderNumber}`,
-      body: `Thank you! Your payment of ₹${amount} for order #${orderNumber} has been verified and confirmed.`,
-    });
+  public static async getUserNotifications(userId: string, page = 1, limit = 20) {
+    const skip = (page - 1) * limit;
+    const [notifications, total, unreadCount] = await Promise.all([
+      Notification.find({ userId: new Types.ObjectId(userId) })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Notification.countDocuments({ userId: new Types.ObjectId(userId) }),
+      Notification.countDocuments({ userId: new Types.ObjectId(userId), read: false }),
+    ]);
+
+    return {
+      notifications,
+      total,
+      unreadCount,
+      page,
+      pages: Math.ceil(total / limit),
+    };
   }
 
-  async sendPaymentFailedNotification(customerEmail: string, orderNumber: string) {
-    return this.sendEmail({
-      to: customerEmail,
-      subject: `Payment Unsuccessful — CaféFlow Order #${orderNumber}`,
-      body: `Your payment attempt for order #${orderNumber} was not completed. You may log in to retry your payment.`,
-    });
+  public static async markAsRead(notificationId: string, userId: string) {
+    const notification = await Notification.findOneAndUpdate(
+      { _id: notificationId, userId: new Types.ObjectId(userId) },
+      { read: true },
+      { new: true }
+    );
+    return notification;
+  }
+
+  public static async markAllAsRead(userId: string) {
+    await Notification.updateMany(
+      { userId: new Types.ObjectId(userId), read: false },
+      { read: true }
+    );
   }
 }
-
-export const notificationService = new NotificationService();
